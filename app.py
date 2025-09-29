@@ -15,16 +15,21 @@ def get_db_connection():
 def home():
     return jsonify({"msg": "API Bullying funcionando!"})
 
+# Cadastro de usuário
 @app.route("/cadastro", methods=["POST"])
 def cadastro():
     data = request.json
     nome = data.get("nome")
     email = data.get("email")
     senha = data.get("senha")
+
+    # Define tipo simples (com base no email)
     if "@aluno" in email:
         tipo = "ALUNO"
     elif "@professor" in email:
         tipo = "PROFESSOR"
+    else:
+        tipo = "USUARIO"
 
     conn = get_db_connection()
     cursor = conn.cursor()
@@ -38,6 +43,7 @@ def cadastro():
 
     return jsonify({"msg": "Usuário cadastrado com sucesso!"})
 
+# Login de usuário
 @app.route("/login", methods=["POST"])
 def login():
     data = request.json
@@ -47,7 +53,7 @@ def login():
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
 
-    sql = "SELECT * FROM usuarios WHERE email=%s AND senha=%s"
+    sql = "SELECT id, nome, email, tipo FROM usuarios WHERE email=%s AND senha=%s"
     cursor.execute(sql, (email, senha))
     user = cursor.fetchone()
 
@@ -55,16 +61,20 @@ def login():
     conn.close()
 
     if user:
-        return jsonify({"msg": "Login realizado", "user": user})
+        return jsonify({
+            "msg": "Login realizado com sucesso!",
+            "user": user
+        })
     else:
         return jsonify({"msg": "Credenciais inválidas"}), 401
-    
+
+# Criar relato
 @app.route("/relato", methods=["POST"])
 def criar_relato():
     data = request.json
     usuario_id = data.get("usuario_id")
     texto = data.get("texto")
-    anonimo = data.get("anonimo")  # True/False
+    anonimo = data.get("anonimo", False)  # Default False se não enviado
 
     conn = get_db_connection()
     cursor = conn.cursor()
@@ -78,6 +88,7 @@ def criar_relato():
 
     return jsonify({"msg": "Relato enviado com sucesso!"})
 
+# Listar relatos
 @app.route("/relatos", methods=["GET"])
 def listar_relatos():
     conn = get_db_connection()
@@ -88,6 +99,7 @@ def listar_relatos():
                u.nome AS autor_nome, u.tipo 
         FROM relatos r
         JOIN usuarios u ON r.usuario_id = u.id
+        ORDER BY r.id DESC
     """
     cursor.execute(sql)
     relatos = cursor.fetchall()
