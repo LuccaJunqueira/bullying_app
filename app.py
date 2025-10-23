@@ -13,7 +13,6 @@ CORS(app)  # Permite acesso externo (ex: app Android)
 def get_db_connection():
     return mysql.connector.connect(**db_config)
 
-
 # ---------------------------
 # Rota inicial
 # ---------------------------
@@ -21,6 +20,18 @@ def get_db_connection():
 def home():
     return jsonify({"msg": "API Sistema de Relatos funcionando!"})
 
+@app.route("/testdb")
+def test_db():
+    try: 
+        conn = mysql.connector.connect(**db_config)
+        cursor = conn.cursor()
+        cursor.execute("SELECT NOW();")
+        result = cursor.fetchone()
+        cursor.close()
+        conn.close()
+        return jsonify({"msg": "Conexão bem-sucedida!", "hora_mysql": result[0].strftime("%Y-%m-%d %H:%M:%S")})
+    except Exception as e:
+        return jsonify({"erro": str(e)})
 
 # ---------------------------
 # Cadastro de ALUNO
@@ -177,9 +188,6 @@ def listar_relatos_aluno(ra_aluno):
     return jsonify(relatos)
 
 
-
-
-
 @app.route("/relatos", methods=["GET"])
 def listar_todos_relatos():
     conn = get_db_connection()
@@ -209,9 +217,8 @@ def listar_todos_relatos():
     return jsonify(relatos)
 
 
-
 # ---------------------------
 # Iniciar servidor Flask
 # ---------------------------
 if __name__ == "__main__":
-    app.run(debug=True, host="0.0.0.0")
+    app.run(debug=True, host="0.0.0.0", port=5000)
